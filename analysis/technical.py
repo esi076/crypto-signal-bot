@@ -1,5 +1,5 @@
 import pandas as pd
-import pandas_ta as ta
+import ta
 
 def calculate_technical_score(df: pd.DataFrame) -> float:
     if df.empty or len(df) < 50:
@@ -7,14 +7,20 @@ def calculate_technical_score(df: pd.DataFrame) -> float:
 
     df = df.copy()
 
-    df["rsi"] = ta.rsi(df["close"], length=14)
-    macd = ta.macd(df["close"])
-    df = pd.concat([df, macd], axis=1)
-    df["ema20"] = ta.ema(df["close"], length=20)
-    df["ema50"] = ta.ema(df["close"], length=50)
-    df["ema200"] = ta.ema(df["close"], length=200)
-    bb = ta.bbands(df["close"], length=20)
-    df = pd.concat([df, bb], axis=1)
+    # اندیکاتورها با کتابخانه ta
+    df["rsi"] = ta.momentum.RSIIndicator(df["close"], window=14).rsi()
+    
+    macd_indicator = ta.trend.MACD(df["close"])
+    df["macd"] = macd_indicator.macd()
+    df["macd_signal"] = macd_indicator.macd_signal()
+    
+    df["ema20"] = ta.trend.EMAIndicator(df["close"], window=20).ema_indicator()
+    df["ema50"] = ta.trend.EMAIndicator(df["close"], window=50).ema_indicator()
+    df["ema200"] = ta.trend.EMAIndicator(df["close"], window=200).ema_indicator()
+    
+    bollinger = ta.volatility.BollingerBands(df["close"], window=20)
+    df["bb_high"] = bollinger.bollinger_hband()
+    df["bb_low"] = bollinger.bollinger_lband()
 
     latest = df.iloc[-1]
     prev = df.iloc[-2]
@@ -23,6 +29,9 @@ def calculate_technical_score(df: pd.DataFrame) -> float:
 
     # RSI
     rsi = latest["rsi"]
+    if pd.isna(rsi):
+        return 50.0
+        
     if rsi < 30:
         score += 18
     elif rsi < 40:
@@ -33,11 +42,11 @@ def calculate_technical_score(df: pd.DataFrame) -> float:
         score -= 10
 
     # MACD
-    if latest["MACD_12_26_9"] > latest["MACDs_12_26_9"] and prev["MACD_12_26_9"] <= prev["MACDs_12_26_9"]:
+    if latest["macd"] > latest["macd_signal"] and prev["macd"] <= prev["macd_signal"]:
         score += 12
-    elif latest["MACD_12_26_9"] < latest["MACDs_12_26_9"] and prev["MACD_12_26_9"] >= prev["MACDs_12_26_9"]:
+    elif latest["macd"] < latest["macd_signal"] and prev["macd"] >= prev["macd_signal"]:
         score -= 12
-    elif latest["MACD_12_26_9"] > latest["MACDs_12_26_9"]:
+    elif latest["macd"] > latest["macd_signal"]:
         score += 5
     else:
         score -= 5
@@ -54,9 +63,9 @@ def calculate_technical_score(df: pd.DataFrame) -> float:
         score -= 8
 
     # Bollinger Bands
-    if latest["close"] < latest["BBL_20_2.0"]:
+    if latest["close"] < latest["bb_low"]:
         score += 8
-    elif latest["close"] > latest["BBU_20_2.0"]:
+    elif latest["close"] > latest["bb_high"]:
         score -= 8
 
     return max(0, min(100, score))
