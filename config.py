@@ -1,17 +1,7 @@
 # ====================== تنظیمات اصلی ======================
 
-SYMBOLS = [
-    "BTC/USDT",
-    "ETH/USDT",
-    "BNB/USDT",
-    "SOL/USDT",
-    "XRP/USDT",
-    "ADA/USDT",
-    "DOGE/USDT",
-    "AVAX/USDT",
-    "DOT/USDT",
-    "LINK/USDT",
-]
+# به جای لیست ثابت، از ۲۰۰ ارز برتر استفاده می‌کنیم
+TOP_COINS_LIMIT = 200
 
 TIMEFRAMES = {
     "1h": "1h",
@@ -25,9 +15,18 @@ TIMEFRAME_WEIGHTS = {
     "1d": 0.40,
 }
 
-BUY_THRESHOLD = 73
-SELL_THRESHOLD = 27
+# حداقل امتیاز تکنیکال + حجم بعد از تأیید فاندامنتال
+BUY_THRESHOLD = 65
+SELL_THRESHOLD = 35
 
 CANDLE_LIMIT = 150
 
-SIGNAL_COOLDOWN_HOURS = 4
+# تنظیمات حد ضرر و حد سود
+ATR_MULTIPLIER_SL = 1.5      # حد ضرر = 1.5 برابر ATR
+RISK_REWARD_RATIO = 2.0      # حد سود = 2 برابر حد ضرر
+
+# لیست استیبل‌کوین‌هایی که باید حذف شوند
+STABLECOINS = {
+    "usdt", "usdc", "busd", "dai", "tusd", "fdusd", "usdp", "usdd",
+    "gusd", "frax", "lusd", "ustc", "eurs", "eurt", "pyusd", "usde"
+}
