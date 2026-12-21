@@ -1,6 +1,7 @@
 import ccxt
 import pandas as pd
 import requests
+import time
 
 exchange = ccxt.binance({
     "enableRateLimit": True,
@@ -29,20 +30,66 @@ def fetch_fear_greed() -> dict:
     except Exception:
         return {"value": 50, "classification": "Neutral"}
 
-def fetch_coingecko_simple(ids: list) -> dict:
+def get_top_coins(limit: int = 200, stablecoins: set = None) -> list:
+    """
+    دریافت ۲۰۰ ارز برتر از CoinGecko و حذف استیبل‌کوین‌ها
+    خروجی: لیستی از دیکشنری شامل id, symbol, name
+    """
+    if stablecoins is None:
+        stablecoins = set()
+
     try:
-        ids_str = ",".join(ids)
-        url = "https://api.coingecko.com/api/v3/simple/price"
+        url = "https://api.coingecko.com/api/v3/coins/markets"
         params = {
-            "ids": ids_str,
-            "vs_currencies": "usd",
-            "include_24hr_change": "true",
-            "include_7d_change": "true",
-            "include_24hr_vol": "true",
-            "include_market_cap": "true"
+            "vs_currency": "usd",
+            "order": "market_cap_desc",
+            "per_page": limit,
+            "page": 1,
+            "sparkline": "false"
         }
-        res = requests.get(url, params=params, timeout=15).json()
-        return res
+        res = requests.get(url, params=params, timeout=20)
+        res.raise_for_status()
+        data = res.json()
+
+        coins = []
+        for coin in data:
+            symbol = coin["symbol"].lower()
+            if symbol not in stablecoins:
+                coins.append({
+                    "id": coin["id"],
+                    "symbol": coin["symbol"].upper(),
+                    "name": coin["name"],
+                    "market_cap_rank": coin.get("market_cap_rank")
+                })
+        return coins
     except Exception as e:
-        print(f"CoinGecko error: {e}")
-        return {}
+        print(f"Error fetching top coins: {e}")
+        return []
+
+def get_binance_usdt_symbols() -> set:
+    """دریافت تمام جفت‌ارزهای USDT موجود در بایننس"""
+    try:
+        markets = exchange.load_markets()
+        symbols = set()
+        for symbol, market in markets.items():
+            if market.get("quote") == "USDT" and market.get("spot") and market.get("active"):
+                symbols.add(symbol)
+        return symbols
+    except Exception as e:
+        print(f"Error loading Binance markets: {e}")
+        return set()
+
+def map_coins_to_binance(coins: list, binance_symbols: set) -> list:
+    """
+    فقط کوین‌هایی را نگه می‌دارد که جفت USDT در بایننس دارند
+    """
+    mapped = []
+    for coin in coins:
+        symbol = f"{coin['symbol']}/USDT"
+        if symbol in binance_symbols:
+            mapped.append({
+                "symbol": symbol,
+                "id": coin["id"],
+                "name": coin["name"]
+            })
+    return mapped
