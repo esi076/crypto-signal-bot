@@ -38,7 +38,7 @@ def fetch_coingecko_simple(ids: list) -> dict:
         return {}
 
 def main():
-    print("Starting signal bot (Fundamental First)...")
+    print("Starting signal bot (Fundamental First + Report)...")
 
     fear_greed = fetch_fear_greed()
     print(f"Fear & Greed: {fear_greed}")
@@ -60,6 +60,7 @@ def main():
     gecko_data = fetch_coingecko_simple(gecko_ids)
 
     signals_sent = 0
+    near_signals = []  # برای گزارش ارزهای نزدیک به سیگنال
 
     for coin in coins_to_analyze:
         symbol = coin["symbol"]
@@ -67,7 +68,6 @@ def main():
         print(f"\nChecking {symbol}...")
 
         coin_data = gecko_data.get(coin_id, {})
-
         fund_result = is_fundamental_triggered(coin_data, fear_greed)
 
         if not fund_result["triggered"]:
@@ -90,29 +90,62 @@ def main():
         final_score = score_data["final_score"]
         direction = fund_result["direction"]
 
+        # سیگنال کامل
         confirmed = False
         if direction == "BUY" and final_score >= BUY_THRESHOLD:
             confirmed = True
         elif direction == "SELL" and final_score <= SELL_THRESHOLD:
             confirmed = True
 
-        if not confirmed:
-            print(f"  -> Technical not confirmed (score: {final_score})")
-            continue
+        if confirmed:
+            main_df = dfs.get("4h") or dfs.get("1h") or list(dfs.values())[0]
+            levels = calculate_entry_exit(main_df, direction)
 
-        main_df = dfs.get("4h") or dfs.get("1h") or list(dfs.values())[0]
-        levels = calculate_entry_exit(main_df, direction)
+            message = format_signal(symbol, direction, score_data, levels, fund_result)
+            success = send_telegram_message(message)
 
-        message = format_signal(symbol, direction, score_data, levels, fund_result)
-        success = send_telegram_message(message)
-
-        if success:
-            print(f"  Signal sent: {direction} | Score: {final_score}")
-            signals_sent += 1
+            if success:
+                print(f"  Signal sent: {direction} | Score: {final_score}")
+                signals_sent += 1
+            else:
+                print(f"  Failed to send signal")
         else:
-            print(f"  Failed to send signal")
+            # ذخیره برای گزارش نزدیک‌ها
+            near_signals.append({
+                "symbol": symbol,
+                "direction": direction,
+                "final_score": final_score,
+                "fund_score": fund_result["score"],
+                "tech": score_data["technical"],
+                "vol": score_data["volume"],
+                "reasons": fund_result.get("reasons", [])
+            })
+            print(f"  -> Near signal (score: {final_score})")
 
-    print(f"\nDone. Total signals sent: {signals_sent}")
+    # ========== ارسال گزارش ارزهای نزدیک ==========
+    if near_signals:
+        # مرتب‌سازی بر اساس نزدیکی به آستانه
+        def sort_key(item):
+            if item["direction"] == "BUY":
+                return -item["final_score"]
+            else:
+                return item["final_score"]
+
+        near_signals = sorted(near_signals, key=sort_key)[:5]
+
+        report_lines = ["📋 <b>گزارش ارزهای نزدیک به سیگنال</b>\n"]
+        for i, item in enumerate(near_signals, 1):
+            emoji = "🟢" if item["direction"] == "BUY" else "🔴"
+            report_lines.append(
+                f"{i}. {emoji} <b>{item['symbol']}</b> | {item['direction']}\n"
+                f"   Score: {item['final_score']} | Fund: {item['fund_score']} | Tech: {item['tech']}"
+            )
+
+        report_text = "\n".join(report_lines)
+        send_telegram_message(report_text)
+        print(f"\nNear-signal report sent ({len(near_signals)} coins)")
+
+    print(f"\nDone. Full signals sent: {signals_sent}")
 
 if __name__ == "__main__":
     main()
