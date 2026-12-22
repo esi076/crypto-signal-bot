@@ -25,21 +25,31 @@ def send_telegram_message(text: str) -> bool:
         print(f"Telegram error: {e}")
         return False
 
-def format_signal(symbol: str, direction: str, score_data: dict, price: float) -> str:
+def format_signal(symbol: str, direction: str, score_data: dict, levels: dict, fund_info: dict) -> str:
     emoji = "🟢" if direction == "BUY" else "🔴"
     score = score_data["final_score"]
+
+    reasons_text = ""
+    if fund_info.get("reasons"):
+        reasons_text = "\n".join([f"• {r}" for r in fund_info["reasons"]])
 
     text = f"""
 {emoji} <b>{direction} SIGNAL</b> {emoji}
 
 <b>Symbol:</b> {symbol}
-<b>Price:</b> ${price:,.4f}
 <b>Score:</b> {score}/100
 
 📊 Technical: {score_data['technical']}
 📈 Volume: {score_data['volume']}
-🧠 Fundamental: {score_data['fundamental']}
+🧠 Fundamental: {fund_info.get('score', '-')}
 
-⏱ Time: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
+<b>نقطه ورود:</b> {levels['entry']}
+<b>حد ضرر:</b> {levels['stop_loss']}
+<b>حد سود:</b> {levels['take_profit']}
+
+<b>دلیل فاندامنتال:</b>
+{reasons_text if reasons_text else "—"}
+
+⏱ {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
 """.strip()
     return text
