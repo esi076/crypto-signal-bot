@@ -16,8 +16,8 @@ TIMEFRAME_WEIGHTS = {
 }
 
 # حداقل امتیاز تکنیکال + حجم بعد از تأیید فاندامنتال
-BUY_THRESHOLD = 65
-SELL_THRESHOLD = 35
+BUY_THRESHOLD = 58
+SELL_THRESHOLD = 42
 
 CANDLE_LIMIT = 150
 
