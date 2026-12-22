@@ -16,9 +16,7 @@ import requests
 load_dotenv()
 
 def fetch_coingecko_simple(ids: list) -> dict:
-    """دریافت داده ساده قیمت و تغییرات از CoinGecko"""
     try:
-        # به خاطر محدودیت رایگان، حداکثر ۵۰ تا در هر درخواست
         result = {}
         for i in range(0, len(ids), 50):
             batch = ids[i:i+50]
@@ -40,4 +38,81 @@ def fetch_coingecko_simple(ids: list) -> dict:
         return {}
 
 def main():
-    print("Starting signal bot (
+    print("Starting signal bot (Fundamental First)...")
+
+    fear_greed = fetch_fear_greed()
+    print(f"Fear & Greed: {fear_greed}")
+
+    top_coins = get_top_coins(limit=TOP_COINS_LIMIT, stablecoins=STABLECOINS)
+    print(f"Top coins fetched: {len(top_coins)}")
+
+    binance_symbols = get_binance_usdt_symbols()
+    print(f"Binance USDT pairs: {len(binance_symbols)}")
+
+    coins_to_analyze = map_coins_to_binance(top_coins, binance_symbols)
+    print(f"Coins available on Binance: {len(coins_to_analyze)}")
+
+    if not coins_to_analyze:
+        print("No coins to analyze.")
+        return
+
+    gecko_ids = [c["id"] for c in coins_to_analyze]
+    gecko_data = fetch_coingecko_simple(gecko_ids)
+
+    signals_sent = 0
+
+    for coin in coins_to_analyze:
+        symbol = coin["symbol"]
+        coin_id = coin["id"]
+        print(f"\nChecking {symbol}...")
+
+        coin_data = gecko_data.get(coin_id, {})
+
+        fund_result = is_fundamental_triggered(coin_data, fear_greed)
+
+        if not fund_result["triggered"]:
+            print(f"  -> Fundamental not triggered (score: {fund_result['score']})")
+            continue
+
+        print(f"  -> Fundamental triggered: {fund_result['direction']} (score: {fund_result['score']})")
+
+        dfs = {}
+        for tf_name, tf in TIMEFRAMES.items():
+            df = fetch_ohlcv(symbol, tf, CANDLE_LIMIT)
+            if not df.empty:
+                dfs[tf_name] = df
+
+        if len(dfs) < 2:
+            print(f"  -> Not enough candle data")
+            continue
+
+        score_data = calculate_final_score(dfs)
+        final_score = score_data["final_score"]
+        direction = fund_result["direction"]
+
+        confirmed = False
+        if direction == "BUY" and final_score >= BUY_THRESHOLD:
+            confirmed = True
+        elif direction == "SELL" and final_score <= SELL_THRESHOLD:
+            confirmed = True
+
+        if not confirmed:
+            print(f"  -> Technical not confirmed (score: {final_score})")
+            continue
+
+        main_df = dfs.get("4h") or dfs.get("1h") or list(dfs.values())[0]
+        levels = calculate_entry_exit(main_df, direction)
+
+        message = format_signal(symbol, direction, score_data, levels, fund_result)
+        success = send_telegram_message(message)
+
+        if success:
+            print(f"  Signal sent: {direction} | Score: {final_score}")
+            signals_sent += 1
+        else:
+            print(f"  Failed to send signal")
+
+    print(f"\nDone. Total signals sent: {signals_sent}")
+
+if __name__ == "__main__":
+    main()
