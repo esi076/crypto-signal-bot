@@ -54,7 +54,7 @@ def main():
     coins_to_analyze = map_coins_to_binance(top_coins, binance_symbols)
 
     # برای سرعت و پایداری، فقط ۸۰ تای اول را عمیق بررسی می‌کنیم
-    coins_to_analyze = coins_to_analyze[:80]
+    coins_to_analyze = coins_to_analyze[:25]
     print(f"Analyzing {len(coins_to_analyze)} coins...")
 
     if not coins_to_analyze:
