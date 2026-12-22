@@ -40,6 +40,12 @@ def fetch_coingecko_simple(ids: list) -> dict:
 def main():
     print("Starting signal bot...")
 
+def main():
+    print("Starting signal bot...")
+
+    # تست اجباری تلگرام
+    test_ok = send_telegram_message("🔔 تست ربات - اگر این پیام را می‌بینی، تلگرام درست کار می‌کند.")
+    print(f"Telegram test result: {test_ok}")
     fear_greed = fetch_fear_greed()
     print(f"Fear & Greed: {fear_greed}")
 
