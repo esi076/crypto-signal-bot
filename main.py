@@ -46,16 +46,15 @@ def main():
         print(f"Fear & Greed: {fear_greed}")
 
         top_coins = get_top_coins(limit=100, stablecoins=STABLECOINS)
-send_telegram_message(f"تعداد top_coins: {len(top_coins)}")
+        send_telegram_message(f"تعداد top_coins: {len(top_coins)}")
 
-binance_symbols = get_binance_usdt_symbols()
-send_telegram_message(f"تعداد جفت‌ارز بایننس: {len(binance_symbols)}")
+        binance_symbols = get_binance_usdt_symbols()
+        send_telegram_message(f"تعداد جفت‌ارز بایننس: {len(binance_symbols)}")
 
-coins_to_analyze = map_coins_to_binance(top_coins, binance_symbols)
-send_telegram_message(f"تعداد بعد از نگاشت: {len(coins_to_analyze)}")
+        coins_to_analyze = map_coins_to_binance(top_coins, binance_symbols)
+        send_telegram_message(f"تعداد بعد از نگاشت: {len(coins_to_analyze)}")
 
-coins_to_analyze = coins_to_analyze[:20]  # فعلاً ۲۰ تا برای پایداری
-
+        coins_to_analyze = coins_to_analyze[:20]
         print(f"Analyzing {len(coins_to_analyze)} coins")
 
         if not coins_to_analyze:
@@ -121,7 +120,6 @@ coins_to_analyze = coins_to_analyze[:20]  # فعلاً ۲۰ تا برای پای
                 print(f"Error on {coin.get('symbol')}: {e}")
                 continue
 
-        # ارسال سیگنال‌های کامل
         for item in full_signals:
             try:
                 main_df = item["dfs"].get("4h") or item["dfs"].get("1h") or list(item["dfs"].values())[0]
@@ -134,7 +132,6 @@ coins_to_analyze = coins_to_analyze[:20]  # فعلاً ۲۰ تا برای پای
             except Exception as e:
                 print(f"Signal send error: {e}")
 
-        # گزارش برترین‌ها
         if all_scored:
             sorted_scores = sorted(all_scored, key=lambda x: x["final_score"], reverse=True)
             top_items = sorted_scores[:5]
