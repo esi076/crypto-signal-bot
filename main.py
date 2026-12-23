@@ -46,9 +46,15 @@ def main():
         print(f"Fear & Greed: {fear_greed}")
 
         top_coins = get_top_coins(limit=100, stablecoins=STABLECOINS)
-        binance_symbols = get_binance_usdt_symbols()
-        coins_to_analyze = map_coins_to_binance(top_coins, binance_symbols)
-        coins_to_analyze = coins_to_analyze[:20]  # فعلاً ۲۰ تا برای پایداری
+send_telegram_message(f"تعداد top_coins: {len(top_coins)}")
+
+binance_symbols = get_binance_usdt_symbols()
+send_telegram_message(f"تعداد جفت‌ارز بایننس: {len(binance_symbols)}")
+
+coins_to_analyze = map_coins_to_binance(top_coins, binance_symbols)
+send_telegram_message(f"تعداد بعد از نگاشت: {len(coins_to_analyze)}")
+
+coins_to_analyze = coins_to_analyze[:20]  # فعلاً ۲۰ تا برای پایداری
 
         print(f"Analyzing {len(coins_to_analyze)} coins")
 
