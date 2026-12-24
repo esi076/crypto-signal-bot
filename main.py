@@ -6,8 +6,7 @@ from config import (
     CANDLE_LIMIT, STABLECOINS
 )
 from utils.data_fetcher import (
-    fetch_ohlcv, fetch_fear_greed, get_top_coins,
-    get_binance_usdt_symbols, map_coins_to_binance
+    fetch_ohlcv, fetch_fear_greed, get_top_coins, map_coins_to_binance
 )
 from analysis.fundamental import is_fundamental_triggered
 from analysis.scorer import calculate_final_score, calculate_entry_exit
@@ -48,10 +47,7 @@ def main():
         top_coins = get_top_coins(limit=100, stablecoins=STABLECOINS)
         send_telegram_message(f"تعداد top_coins: {len(top_coins)}")
 
-        binance_symbols = get_binance_usdt_symbols()
-        send_telegram_message(f"تعداد جفت‌ارز بایننس: {len(binance_symbols)}")
-
-        coins_to_analyze = map_coins_to_binance(top_coins, binance_symbols)
+        coins_to_analyze = map_coins_to_binance(top_coins)
         send_telegram_message(f"تعداد بعد از نگاشت: {len(coins_to_analyze)}")
 
         coins_to_analyze = coins_to_analyze[:20]
