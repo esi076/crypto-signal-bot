@@ -1,7 +1,6 @@
 import ccxt
 import pandas as pd
 import requests
-import time
 
 exchange = ccxt.binance({
     "enableRateLimit": True,
@@ -30,11 +29,7 @@ def fetch_fear_greed() -> dict:
     except Exception:
         return {"value": 50, "classification": "Neutral"}
 
-def get_top_coins(limit: int = 200, stablecoins: set = None) -> list:
-    """
-    دریافت ۲۰۰ ارز برتر از CoinGecko و حذف استیبل‌کوین‌ها
-    خروجی: لیستی از دیکشنری شامل id, symbol, name
-    """
+def get_top_coins(limit: int = 100, stablecoins: set = None) -> list:
     if stablecoins is None:
         stablecoins = set()
 
@@ -58,38 +53,24 @@ def get_top_coins(limit: int = 200, stablecoins: set = None) -> list:
                 coins.append({
                     "id": coin["id"],
                     "symbol": coin["symbol"].upper(),
-                    "name": coin["name"],
-                    "market_cap_rank": coin.get("market_cap_rank")
+                    "name": coin["name"]
                 })
         return coins
     except Exception as e:
         print(f"Error fetching top coins: {e}")
         return []
 
-def get_binance_usdt_symbols() -> set:
-    """دریافت تمام جفت‌ارزهای USDT موجود در بایننس"""
-    try:
-        markets = exchange.load_markets()
-        symbols = set()
-        for symbol, market in markets.items():
-            if market.get("quote") == "USDT" and market.get("spot") and market.get("active"):
-                symbols.add(symbol)
-        return symbols
-    except Exception as e:
-        print(f"Error loading Binance markets: {e}")
-        return set()
-
-def map_coins_to_binance(coins: list, binance_symbols: set) -> list:
+def map_coins_to_binance(coins: list) -> list:
     """
-    فقط کوین‌هایی را نگه می‌دارد که جفت USDT در بایننس دارند
+    دیگر از load_markets استفاده نمی‌کند.
+    فقط نماد را به صورت SYMBOL/USDT می‌سازد.
     """
     mapped = []
     for coin in coins:
         symbol = f"{coin['symbol']}/USDT"
-        if symbol in binance_symbols:
-            mapped.append({
-                "symbol": symbol,
-                "id": coin["id"],
-                "name": coin["name"]
-            })
+        mapped.append({
+            "symbol": symbol,
+            "id": coin["id"],
+            "name": coin["name"]
+        })
     return mapped
