@@ -2,11 +2,9 @@ import ccxt
 import pandas as pd
 import requests
 
-exchange = ccxt.binance({
-    "enableRateLimit": True,
-    "options": {"defaultType": "spot"}
+exchange = ccxt.kucoin({
+    "enableRateLimit": True
 })
-
 def fetch_ohlcv(symbol: str, timeframe: str, limit: int = 150) -> pd.DataFrame:
     try:
         ohlcv = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
