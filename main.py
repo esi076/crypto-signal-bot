@@ -132,14 +132,38 @@ def main():
             sorted_scores = sorted(all_scored, key=lambda x: x["final_score"], reverse=True)
             top_items = sorted_scores[:5]
 
-            lines = [f"📋 <b>گزارش اسکن</b>\nFear & Greed: {fear_greed.get('value')}\n"]
-            for i, item in enumerate(top_items, 1):
-                emoji = "🟢" if item["final_score"] >= 55 else "🔴" if item["final_score"] <= 45 else "⚪"
-                lines.append(
-                    f"{i}. {emoji} <b>{item['symbol']}</b>\n"
-                    f"   Score: {item['final_score']} | Tech: {item['tech']} | Fund: {item['fund_score']}"
-                )
-            send_telegram_message("\n".join(lines))
+            fg_value = fear_greed.get('value', 50)
+fg_text = fear_greed.get('classification', '')
+
+lines = [
+    "📋 <b>گزارش اسکن بازار</b>",
+    f"🧠 Fear & Greed: <b>{fg_value}</b> ({fg_text})",
+    "────────────────",
+]
+
+for i, item in enumerate(top_items, 1):
+    score = item["final_score"]
+    if score >= 55:
+        emoji = "🟢"
+        status = "خرید نسبی"
+    elif score <= 45:
+        emoji = "🔴"
+        status = "فروش نسبی"
+    else:
+        emoji = "⚪"
+        status = "خنثی"
+
+    lines.append(
+        f"{i}. {emoji} <b>{item['symbol']}</b> | {status}\n"
+        f"┣ Score: <b>{score}</b>\n"
+        f"┣ Tech: {item['tech']} | Vol: {item['vol']}\n"
+        f"┗ Fund: {item['fund_score']}"
+    )
+
+lines.append("────────────────")
+lines.append("⏱ اسکن بعدی طبق برنامه انجام می‌شود")
+
+send_telegram_message("\n".join(lines))
         else:
             send_telegram_message(
                 f"اسکن تمام شد.\n"
