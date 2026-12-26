@@ -16,8 +16,8 @@ TIMEFRAME_WEIGHTS = {
 }
 
 # حداقل امتیاز تکنیکال + حجم بعد از تأیید فاندامنتال
-BUY_THRESHOLD = 58
-SELL_THRESHOLD = 42
+BUY_THRESHOLD = 52
+SELL_THRESHOLD = 48
 
 CANDLE_LIMIT = 150
 
@@ -27,6 +27,7 @@ RISK_REWARD_RATIO = 2.0      # حد سود = 2 برابر حد ضرر
 
 # لیست استیبل‌کوین‌هایی که باید حذف شوند
 STABLECOINS = {
-    "usdt", "usdc", "busd", "dai", "tusd", "fdusd", "usdp", "usdd",
-    "gusd", "frax", "lusd", "ustc", "eurs", "eurt", "pyusd", "usde"
+    STABLECOINS = {
+  "usdc", "busd", "dai", "tusd", "fdusd", "usdp", "usdd",
+    "gusd", "frax", "lusd", "ustc", "eurs", "eurt", "pyusd", "usde", "usds"
 }
